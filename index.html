@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Un ramo para ti</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--fondo:#040203;--texto:#ffe4f2;--brillo:#ff1fb4}
+html,body{margin:0;height:100%;background:var(--fondo);overflow:hidden}
+canvas{width:100%;height:100%;display:block;cursor:pointer}
+h1{position:fixed;left:12px;right:12px;bottom:calc(3% + env(safe-area-inset-bottom,0px));margin:0;text-align:center;color:var(--texto);font:700 clamp(2rem,8vw,3.4rem) "Dancing Script",cursive;text-shadow:0 0 8px var(--brillo),0 0 26px var(--brillo);opacity:0;transition:opacity 2s;pointer-events:none}
+h1.ver{opacity:1}
+</style>
+</head>
+<body>
+<canvas aria-label="Ramo de lirios y peonías de luz. Toca para repetir."></canvas>
+<h1>Te amo mi Emi correcta</h1>
+<script>
+const CW=3.6,CH=5,COLS=Math.ceil(400/CW),ROWS=Math.ceil(640/CH),TAU=Math.PI*2;
+let g=[],azar=7;
+const rnd=()=>(azar=azar*16807%2147483647)/2147483647;
+function pon(x,y,c,l){
+  const i=x/CW|0,j=y/CH|0;
+  if(i<0||j<0||i>=COLS||j>=ROWS)return;
+  const k=j*COLS+i;
+  if(!g[k]||l>.3)g[k]={c,l};
+}
+function curva(p,n,f){for(let i=0;i<=n;i++){const t=i/n,u=1-t,q=k=>u*u*u*p[0][k]+3*u*u*t*p[1][k]+3*u*t*t*p[2][k]+t*t*t*p[3][k];f(q(0),q(1),t)}}
+// niebla
+const ruido=(x,y)=>Math.sin(x*.031+2*Math.sin(y*.017))*Math.sin(y*.023+2*Math.sin(x*.019));
+for(let y=0;y<640;y+=CH)for(let x=0;x<400;x+=CW){
+  const cerca=Math.max(0,1-Math.hypot(x-200,(y-240)*.8)/260);
+  const v=Math.pow(Math.abs(Math.sin(ruido(x,y)*7)),6)*cerca;
+  if(v>.12)pon(x,y,[218,110,140],v*.28);
+}
+// hilos, tallos y hojas
+const raiz=[205,560];
+for(let n=0;n<70;n++){
+  const fin=[40+rnd()*320,100+rnd()*330],c=[[214,240,180],[255,238,204],[255,192,212]][n%3];
+  curva([raiz,[raiz[0],420],[fin[0]+(rnd()-.5)*120,fin[1]+80],fin],240,(x,y,t)=>pon(x,y,c,.18+.2*(1-t)));
+}
+[[215,200],[105,300],[300,310],[165,380],[255,390]].forEach(f=>curva([f,[f[0],f[1]+90],[200,470],raiz],260,(x,y)=>{pon(x,y,[186,228,160],.55);pon(x+3,y,[120,170,100],.45)}));
+[[[200,450],[260,410],[320,400],[375,340]],[[205,470],[140,430],[90,420],[28,360]],[[205,500],[260,490],[300,450],[350,455]]].forEach(p=>{
+  curva(p,200,(x,y,t)=>{const a=Math.sin(Math.PI*t)*16;for(let v=-1;v<=1;v+=.12)pon(x+v*a*.4,y+v*a,[160,214,146],Math.abs(v)>.85?.85:Math.abs(v)<.1?.7:.35)});
+});
+// flores en 3D
+function flor(cx,cy,R,o){
+  const inc=o.inc,giro=o.giro;
+  const proy=(x,y,z)=>{const y2=y*Math.cos(inc)-z*Math.sin(inc);return[cx+(x*Math.cos(giro)-y2*Math.sin(giro))*R,cy-(x*Math.sin(giro)+y2*Math.cos(giro))*R]};
+  for(let p=0;p<o.n;p++){
+    const phi=TAU*p/o.n+o.fase;
+    let r=.05,h=0;
+    for(let i=0;i<=90;i++){
+      const s=i/90,th=(o.a+(o.b-o.a)*s)*Math.PI/180;
+      r+=Math.sin(th)/90;h+=Math.cos(th)/90;
+      const ancho=Math.pow(Math.max(0,Math.sin(Math.PI*(.07+(o.redondo?.8:.93)*s))),.8)*o.w;
+      for(let j=-20;j<=20;j++){
+        const v=j/20,a=Math.abs(v),ac=v*ancho,al=h+v*v*.12+.03*Math.sin(17*s+p)*a*a;
+        const q=proy(r*Math.cos(phi)-ac*Math.sin(phi),al,r*Math.sin(phi)+ac*Math.cos(phi));
+        let c=o.color,l=.42+.2*a;
+        if(a>.92||s>.96){c=[255,228,242];l=.95}
+        else if(a<.08&&s<.9){c=[255,196,218];l=.8}
+        else if(s<.2){c=[255,232,224];l=.65}
+        else if(Math.cos(Math.PI*7*v+2.5*s)>.9)l=.72;
+        pon(q[0],q[1],c,l);
+      }
+    }
+  }
+  if(!o.redondo)for(let e=0;e<6;e++){
+    const a=TAU*e/6,fin=proy(Math.cos(a)*.3,.95,Math.sin(a)*.3),ini=proy(0,.1,0),m=proy(Math.cos(a)*.05,.6,Math.sin(a)*.05);
+    curva([ini,m,m,fin],70,(x,y)=>pon(x,y,[255,230,222],.8));
+    for(let d=-6;d<=6;d++){pon(fin[0]+d,fin[1],[232,150,72],1);pon(fin[0]+d,fin[1]+4,[178,52,88],1)}
+  }
+}
+const F=[255,31,180],R=[242,98,162],D=[208,46,124];
+const lirio=(x,y,t,c,inc,giro)=>flor(x,y,t,{n:6,a:24,b:128,w:.3,color:c,inc,giro,fase:.3});
+const peonia=(x,y,t,c)=>[[11,45,85,.5,1],[9,35,60,.48,.8],[7,20,35,.45,.62],[5,8,5,.4,.45]].forEach(([n,a,b,w,e],i)=>flor(x,y,t*e,{n,a,b,w,color:i%2?[255,122,209]:c,inc:.95,giro:0,fase:i*.7,redondo:1}));
+lirio(105,290,100,R,.75,.45);lirio(300,300,100,D,.7,-.5);
+lirio(215,200,125,F,.8,-.08);
+peonia(160,385,62,F);peonia(262,395,55,[224,60,190]);
+// dibujo
+const cv=document.querySelector('canvas'),x=cv.getContext('2d'),h=document.querySelector('h1');
+const arte=document.createElement('canvas'),a=arte.getContext('2d');
+arte.width=800;arte.height=1280;a.scale(2,2);a.font='bold 6px monospace';a.textBaseline='top';
+g.forEach((p,k)=>{
+  const car='.,:;+*#'[Math.min(6,p.l*7|0)];
+  a.fillStyle=`rgb(${p.c})`;a.globalAlpha=Math.min(1,p.l*.25+.1);a.fillRect(k%COLS*CW,(k/COLS|0)*CH,CW,CH);
+  a.globalAlpha=Math.min(1,p.l+.3);a.fillText(car,k%COLS*CW,(k/COLS|0)*CH);
+});
+const brillo=document.createElement('canvas');brillo.width=50;brillo.height=80;
+brillo.getContext('2d').drawImage(arte,0,0,50,80);
+const celdas=Object.keys(g).filter(k=>g[k].l>.6);
+const chispas=Array.from({length:170},()=>[+celdas[rnd()*celdas.length|0],rnd()*TAU]);
+let W,H,k,t0=performance.now();
+function talla(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0);k=Math.min(W/400,H*.94/640)}
+function pinta(now){
+  const t=(now-t0)/1000,ox=(W-400*k)/2;
+  x.globalCompositeOperation='source-over';x.globalAlpha=1;x.fillStyle='#040203';x.fillRect(0,0,W,H);
+  x.save();x.translate(ox,0);x.scale(k,k);
+  x.beginPath();x.arc(raiz[0],raiz[1],Math.max(1,620*Math.min(1,t/5)),0,TAU);x.clip();
+  x.drawImage(arte,0,0,400,640);
+  x.globalCompositeOperation='lighter';
+  x.globalAlpha=.35+.08*Math.sin(t*1.5);x.drawImage(brillo,0,0,400,640);
+  x.fillStyle='#fffaff';
+  for(const [c,f] of chispas){
+    const s=Math.sin(t*2+f);if(s<.7)continue;
+    const px=c%COLS*CW,py=(c/COLS|0)*CH;
+    x.globalAlpha=(s-.7)/.3;x.fillRect(px-3,py+1,9,1);x.fillRect(px+1,py-3,1,9);
+  }
+  x.restore();
+  if(t>4)h.classList.add('ver');
+  requestAnimationFrame(pinta);
+}
+addEventListener('resize',talla);
+cv.onclick=()=>{t0=performance.now();h.classList.remove('ver')};
+talla();requestAnimationFrame(pinta);
+</script>
+</body>
+</html>
